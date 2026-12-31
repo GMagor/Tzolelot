@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>צוללות</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="משחק צוללות תלת־ממדי בעברית: מסדרים את הצי, ואז כל אחד בתורו יורה אל המים של היריב. שני טלפונים, מסך משותף או נגד המחשב.">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="צוללות">
+<meta name="theme-color" content="#06202e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Varela+Round&display=swap">
+<style>
+:root{color-scheme:dark;--deep:#06202e;--panel:#0a2c3ff2;--well:#051924;--line:#24566e;--ink:#eefaff;--soft:#a5cad9;--go:#ff6a2b;--sun:#ffd166}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0b3a4c;color:var(--ink);font:16px/1.45 "Varela Round",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2{font:700 64px/.9 Karantina,"Varela Round",Arial,sans-serif;margin:0;letter-spacing:.5px}h2{font-size:46px}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:12px;min-height:46px;padding:8px 14px;background:#174a61;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+.go{background:var(--go);color:#2a0c00;font-weight:700;font-size:19px}
+.wide{width:100%}
+.fld{background:var(--well);border:2px solid var(--line);border-radius:12px;min-height:46px;padding:6px 14px;width:100%;user-select:text;-webkit-user-select:text}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cv:focus-visible{outline-offset:-4px}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="לוח המשחק. חיצים לבחירת משבצת, רווח לירי או לסיבוב"></canvas>
+
+<style>
+#top{position:fixed;inset:0 0 auto;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 0;align-items:start}
+.pl{background:var(--panel);border-radius:12px;padding:6px 10px 8px;border-bottom:4px solid transparent;max-width:300px;width:100%}
+#p1{justify-self:end}.pl.on{border-color:var(--sun)}
+.pl b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl{display:flex;flex-wrap:wrap;gap:3px 7px;margin-top:3px}
+.fl i{display:block;height:8px;width:calc(var(--n)*7px);border-radius:2px 7px 7px 2px;background:repeating-linear-gradient(90deg,#9fd8ea 0 6px,transparent 6px 7px)}
+.fl i.x{background:repeating-linear-gradient(90deg,#e8412c 0 6px,transparent 6px 7px);opacity:.6}
+#btns{display:flex;flex-direction:column;gap:6px}#btns button{min-width:46px;padding:6px 10px;font-size:14px;background:var(--panel)}
+#say{position:fixed;z-index:3;inset:92px 12px auto;text-align:center;pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1);text-shadow:0 3px 0 #04141d,0 0 30px #04141dcc}
+#say.v{opacity:1;transform:none}#say b{display:block;font:700 62px/.9 Karantina,Arial,sans-serif}#say span{font-size:19px}
+#say.hit b{color:#ff8a3d}#say.win b{color:var(--sun)}
+</style>
+<div id="top" hidden>
+  <div class="pl" id="p0"><b></b><div class="fl"></div></div>
+  <div id="btns"><button id="menuB">תפריט</button></div>
+  <div class="pl" id="p1"><b></b><div class="fl"></div></div>
+</div>
+<div id="say" role="status"><b></b><span></span></div>
+
+<style>
+#bar{position:fixed;inset:auto 0 0;z-index:2;background:linear-gradient(#0a2c3f00,#06202ef5 26px);padding:26px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+#tip{text-align:center;font-size:17px;min-height:26px;margin-bottom:8px}
+#place{display:grid;grid-template-columns:1fr 1fr;gap:8px}#place .go{grid-column:1/-1;min-height:54px;font-size:21px}
+#war{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:stretch}
+#mini{width:132px;height:132px;border-radius:10px;display:block;box-shadow:0 0 0 2px var(--line)}
+#act{display:grid;grid-template-rows:auto 1fr;gap:8px}#aimT{text-align:center;color:var(--soft);font-size:15px}
+#fire{font:700 46px/1 Karantina,Arial,sans-serif;border-radius:16px;letter-spacing:1px}
+@media(min-width:820px){#bar{inset:auto auto 24px 24px;width:300px;background:var(--panel);border-radius:16px;padding:16px}#war{grid-template-columns:1fr}#mini{width:100%;height:auto;aspect-ratio:1}#fire{min-height:84px}}
+@media(max-height:480px){#bar{inset:auto auto 8px 8px;width:236px;background:var(--panel);border-radius:14px;padding:10px}#war{grid-template-columns:1fr}#mini{width:112px;height:112px;margin:auto}#fire{min-height:46px;font-size:32px}#tip{font-size:14px;margin-bottom:4px}#aimT{font-size:13px}#btns{flex-direction:row}}
+</style>
+<div id="bar" hidden>
+  <p id="tip" role="status"></p>
+  <div id="place"><button id="rand">סידור אקראי</button><button id="rot">סיבוב הספינה</button><button class="go" id="ready">הצי מוכן</button></div>
+  <div id="war" hidden><canvas id="mini" width="264" height="264" role="img" aria-label="הלוח השני במבט קטן"></canvas><div id="act"><p id="aimT"></p><button class="go" id="fire" disabled>אש!</button></div></div>
+</div>
+
+<style>
+.sheet{position:fixed;z-index:4;inset:auto 0 0;max-height:92%;overflow:auto;background:linear-gradient(#06202e00,#06202ed9 46px,#06202ef7 120px);padding:44px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet>*{max-width:520px;margin-inline:auto}.sheet>*+*{margin-top:12px}
+.lead{color:var(--soft)}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding-inline:6px}.seg button[aria-pressed=true]{background:var(--ink);color:#06202e;font-weight:700}
+#nets>*+*{margin-top:10px}.st:empty{display:none}.st{color:var(--sun)}
+.jn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#jc{text-transform:uppercase}#jc::placeholder{text-transform:none}
+#inv,#cover{text-align:center}#qr{background:#fff;border-radius:12px;padding:8px;width:min(230px,58vw,40vh)}#qr svg{display:block;width:100%;height:auto}
+#icode{font:700 34px/1 "Varela Round",monospace;letter-spacing:6px;direction:ltr}#icopy{overflow-wrap:anywhere}
+#who>*+*{margin-top:10px}#who label{display:block}
+.sheet ul{padding-inline-start:20px;margin-bottom:0}.sheet li{margin:6px 0}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+#cover{inset:0;max-height:none;background:#06202e;display:grid;align-content:center}
+@media(min-width:820px){.sheet:not(#cover){inset:auto 40px auto auto;top:50%;transform:translateY(-50%);width:420px;background:var(--panel);border-radius:18px;padding:28px}}
+@media(max-height:480px){.sheet{padding:14px 20px}.sheet:not(#cover){background:#06202eee}#setup .lead{display:none}h1{font-size:44px}.sheet>*+*{margin-top:8px}}
+</style>
+<section class="sheet" id="setup">
+  <h1>צוללות</h1>
+  <p class="lead" id="load">מעלים קיטור במנועים.</p>
+  <div class="seg" id="mode"><button data-v="2">שני טלפונים</button><button data-v="1">נגד המחשב</button><button data-v="0">מסך משותף</button></div>
+  <div class="seg" id="hard"><button data-v="0">קל</button><button data-v="1">רגיל</button><button data-v="2">קשה</button></div>
+  <input class="fld" id="mine" maxlength="14" placeholder="השם שלך" aria-label="השם שלך">
+  <input class="fld" id="other" maxlength="14" placeholder="שם השחקן השני" aria-label="שם השחקן השני">
+  <div id="nets"><div class="jn"><input class="fld" id="jc" maxlength="8" placeholder="קיבלת קוד מחבר?" aria-label="קוד מחבר" autocomplete="off" autocapitalize="characters"><button id="jb">הצטרפות</button></div></div>
+  <p class="st" id="nst" role="status"></p>
+  <button class="go wide" id="start" disabled>יוצאים לים</button>
+</section>
+<section class="sheet" id="inv" hidden>
+  <h2 id="ih">מזמינים יריב</h2>
+  <p class="lead" id="ihow">בטלפון השני, סרקו את הקוד עם המצלמה. אפשר גם לפתוח שם את המשחק, לבחור "שני טלפונים" ולהקליד את הקוד.</p>
+  <div id="qr"></div><p id="icode"></p>
+  <div id="who" hidden><label for="gn">איך קוראים לך?</label><input class="fld" id="gn" maxlength="14" autocomplete="nickname"><button class="go wide" id="gj">הצטרפות למשחק</button></div>
+  <p class="st" id="ist" role="status"></p>
+  <button class="wide" id="icopy">העתקת קישור לשליחה</button>
+  <button class="wide" id="ileave">ביטול</button>
+</section>
+<section class="sheet" id="cover" hidden><h2 id="ct"></h2><p class="lead" id="cs"></p><button class="go wide" id="cb"></button></section>
+<section class="sheet" id="menu" hidden>
+  <h2>איך משחקים</h2>
+  <ul><li>מסדרים חמש ספינות: גוררים כדי להזיז, נוגעים כדי לסובב. ספינות לא נוגעות זו בזו, גם לא באלכסון.</li>
+  <li>בתורך בוחרים משבצת במים של היריב ולוחצים אש. נגיעה נוספת באותה משבצת גם יורה.</li>
+  <li>טבעת לבנה היא החטאה. אש ועשן הם פגיעה. ספינה שכל המשבצות שלה נפגעו טובעת ונחשפת.</li>
+  <li>מנצח מי שמטביע ראשון את כל הצי של היריב.</li></ul>
+  <div class="row" id="nmr"><label for="mn">השם שלך</label><input class="fld" id="mn" maxlength="14"></div>
+  <button class="wide" id="extra">פגיעה נותנת תור נוסף</button>
+  <div class="seg"><button id="snd">צלילים</button><button id="neu">למסך הפתיחה</button></div>
+  <button class="go wide" id="back">חזרה למשחק</button>
+</section>
+<section class="sheet" id="end" hidden><h2 id="et"></h2><p class="lead" id="es"></p><button class="go wide" id="again">עוד משחק</button><button class="wide" id="home">למסך הפתיחה</button></section>
+
+<script src="peerjs.min.js?v=1"></script>
+<script src="qrcode.js?v=1"></script>
+<script src="net.js?v=1"></script>
+<script src="gfx.js?v=1"></script>
+<script src="ships.js?v=1"></script>
+<script src="rules.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
