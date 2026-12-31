@@ -20,7 +20,7 @@ const click=()=>tone(520,700,.07,.12,'triangle'),bad=()=>tone(180,120,.16,.2,'sq
 
 /* recorded effects, from the sounds folder. play() answers false when one is not loaded yet, and the simple sound above is used */
 const RAW={},BUF={};let BUS=null;
-for(const n of ['fire','incoming','splash1','splash2','hit0','hit1','hit2','hit3','hit4','pop','sink'])fetch(`sounds/${n}.mp3?v=2`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{RAW[n]=b;unpack()}).catch(()=>{});
+for(const n of ['fire','incoming','splash1','splash2','hit','pop','sink'])fetch(`sounds/${n}.mp3?v=3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{RAW[n]=b;unpack()}).catch(()=>{});
 function unpack(){if(!AC)return;for(const n in RAW){const b=RAW[n];delete RAW[n];AC.decodeAudioData(b,d=>BUF[n]=d,()=>{})}}
 function play(n,v=1,at=0,pan=0){if(!cfg.snd)return true;if(!AC||!BUF[n])return false;if(!BUS){BUS=AC.createDynamicsCompressor();BUS.threshold.value=-9;BUS.ratio.value=5;BUS.attack.value=.002;BUS.release.value=.22;BUS.connect(AC.destination)}
   const s=AC.createBufferSource(),a=AC.createGain();s.buffer=BUF[n];s.playbackRate.value=n==='incoming'?1:rnd(.955,1.045);a.gain.value=v;s.connect(a);if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-.6,.6);a.connect(p).connect(BUS)}else a.connect(BUS);s.start(AC.currentTime+at);return true}
@@ -83,7 +83,7 @@ function burst(x,y,z,k=1,dl=0){for(let i=0;i<34*k;i++){const v=nrm([rnd(-1,1),rn
 const pickC=()=>[[1,.55,.14],[1,.36,.08],[1,.78,.34]][Math.random()*3|0];
 function impact(e){const [x,,z]=A.b,mine=A.d===me;A.done=true;A.pos=null;P[A.d].shown++;A.hot=[x,.6,z];if(A.d===foe())aim=null;
   if(!e.r){splash(x,z);A.wait=1.0;say('מים',mine?'החטיאו אותך':'',1)}
-  else{burst(x,mine?.3:.12,z,1.2);rip.push([x,z,T,.8]);flash=1;shake=.8;const kind=e.r===2?e.s.k:e.k;if(!play('hit'+(kind??2),1,0,x*.11)){noise(1.5,2400,50,.95);tone(76,26,.7,.8);noise(.9,5200,700,.25,.05,'bandpass')}if(navigator.vibrate&&mine)try{navigator.vibrate(90)}catch(q){}
+  else{burst(x,mine?.3:.12,z,1.2);rip.push([x,z,T,.8]);flash=1;shake=.8;if(!play('hit',1,0,x*.11)){noise(1.5,2400,50,.95);tone(76,26,.7,.8);noise(.9,5200,700,.25,.05,'bandpass')}if(navigator.vibrate&&mine)try{navigator.vibrate(90)}catch(q){}
     if(e.r===1){A.wait=1.25;say(mine?'נפגעת!':'פגיעה!','',1.15,'hit')}
     else{A.wait=2.9;shake=1.15;cellsOf(e.s).forEach(([a,b],i)=>{const q=at(A.d,a,b);burst(q[0],.25,q[2],.7,.18+i*.22);rip.push([q[0],q[2],T+.1+i*.1,.6]);if(i&&!play('pop',.5,.2+i*.22,q[0]*.11))noise(1.1,1700,50,.6,.2+i*.22)});if(!play('sink',.8,.7,x*.08))tone(140,38,2.4,.16,'sawtooth',.7);if(!mine)vis[1][e.s.k]={...(vis[1][e.s.k]||{}),n:1,s:0,u:1,l:0,x:0,z:0,a:0};say(mine?'טבעה לך!':'הטבעת!',FLEET[e.s.k].n,2.4,'hit')}}
   keep();hud()}
@@ -145,7 +145,7 @@ const rename=v=>{cfg.mine=v.slice(0,14);save();$('mine').value=$('mn').value=cfg
 
 /* ---- two phones ----
    Each phone keeps its own fleet to itself and answers every shot fired at it. The log of answers is the whole game, and the turn follows from it. */
-const int=(v,n)=>Number.isInteger(v)&&v>=0&&v<n,okShip=s=>s&&int(s.k,KINDS)&&int(s.x,10)&&int(s.y,10)&&int(s.d,2)&&inside(s),okE=e=>e&&int(e.x,10)&&int(e.y,10)&&int(e.r,3)&&(e.r<2||okShip(e.s))&&(e.k===undefined||int(e.k,KINDS)),okLog=l=>Array.isArray(l)&&l.length<=100&&l.every(okE),str=v=>String(v||'').slice(0,14);
+const int=(v,n)=>Number.isInteger(v)&&v>=0&&v<n,okShip=s=>s&&int(s.k,KINDS)&&int(s.x,10)&&int(s.y,10)&&int(s.d,2)&&inside(s),okE=e=>e&&int(e.x,10)&&int(e.y,10)&&int(e.r,3)&&(e.r<2||okShip(e.s)),okLog=l=>Array.isArray(l)&&l.length<=100&&l.every(okE),str=v=>String(v||'').slice(0,14);
 const mem=v=>{try{if(v===undefined)return JSON.parse(sessionStorage.getItem('tzolelot-game')||'null');v?sessionStorage.setItem('tzolelot-game',JSON.stringify(v)):sessionStorage.removeItem('tzolelot-game')}catch(e){return null}},forget=()=>mem(null);
 const keep=()=>{if(net()&&G.gid)mem({code:Link.code,me,G,P,phase})};
 function restore(code){const s=mem();if(!s||s.code!==code||!s.G||!s.P)return false;({me,G,P}=s);for(const p of P)p.shown=p.log.length;vis=[[],[]];aim=want=A=null;phase=s.phase==='over'?'play':s.phase;look1=0;return true}
