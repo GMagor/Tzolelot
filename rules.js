@@ -1,5 +1,5 @@
 /* The rules, with no drawing. A ship is {k: index in FLEET, x, y, d}: x and y are its first square, d is 0 for along x and 1 for along y.
-   A log holds every shot fired at one board: {x, y, r: 0 miss, 1 hit, 2 sunk, s: the ship, once it is sunk}. */
+   A log holds every shot fired at one board: {x, y, r: 0 miss, 1 hit, 2 sunk, s: the ship, once it is sunk, k: the kind that was hit, used only for its sound}. */
 const LEN=[5,4,3,3,2],KINDS=LEN.length;
 const cellsOf=s=>Array.from({length:LEN[s.k]},(_,i)=>s.d?[s.x,s.y+i]:[s.x+i,s.y]);
 const inside=s=>s.x>=0&&s.y>=0&&(s.d?s.x<10&&s.y+LEN[s.k]<=10:s.y<10&&s.x+LEN[s.k]<=10);
@@ -9,7 +9,7 @@ function scatter(){for(;;){const out=[];for(let k=0;k<KINDS;k++){let s=null;for(
 /* what the shooter knows: 0 nothing, 1 miss, 2 hit, 3 sunk, 4 water next to a sunk ship */
 function marks(log){const m=new Uint8Array(100);for(const e of log)if(m[e.y*10+e.x]<2)m[e.y*10+e.x]=e.r?2:1;for(const e of log)if(e.r===2&&e.s){const c=cellsOf(e.s);for(const [x,y] of c)m[y*10+x]=3;for(const [x,y] of c)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const a=x+i,b=y+j;if(a>=0&&b>=0&&a<10&&b<10&&!m[b*10+a])m[b*10+a]=4}}return m}
 const sunk=log=>log.filter(e=>e.r===2).map(e=>e.s.k);
-function strike(ships,log,x,y){const s=ships.find(s=>cellsOf(s).some(([a,b])=>a===x&&b===y));if(!s)return{x,y,r:0};const left=cellsOf(s).filter(([a,b])=>!(a===x&&b===y)&&!log.some(e=>e.x===a&&e.y===b));return left.length?{x,y,r:1}:{x,y,r:2,s:{k:s.k,x:s.x,y:s.y,d:s.d}}}
+function strike(ships,log,x,y){const s=ships.find(s=>cellsOf(s).some(([a,b])=>a===x&&b===y));if(!s)return{x,y,r:0};const left=cellsOf(s).filter(([a,b])=>!(a===x&&b===y)&&!log.some(e=>e.x===a&&e.y===b));return left.length?{x,y,r:1,k:s.k}:{x,y,r:2,s:{k:s.k,x:s.x,y:s.y,d:s.d}}}
 /* whose turn it is follows from the two logs alone, so two phones can never disagree about it */
 function turnOf(start,extra,logs){let t=start;const i=[0,0];for(;;){const d=1-t;if(i[d]>=logs[d].length)return t;const e=logs[d][i[d]++];if(!e.r||!extra)t=1-t}}
 /* the computer. skill 0 to 2 */
